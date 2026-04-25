@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EV Smart Buddy</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Baloo+2:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Nunito',sans-serif}
+body{background:#060e1a;display:flex;justify-content:center;align-items:flex-start;min-height:100vh;padding:20px}
+.phone{width:380px;min-height:720px;background:#0A1628;border-radius:32px;overflow:hidden;position:relative;border:2px solid #1e3a5f;box-shadow:0 0 60px rgba(74,222,128,0.1)}
+.screen{display:none;flex-direction:column;min-height:720px}
+.screen.active{display:flex}
+.status-bar{background:#0A1628;padding:10px 20px 4px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.status-bar span{color:#a0c4ff;font-size:11px;font-weight:600}
+.top-bar{background:#0d1f3c;padding:10px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #1e3a5f;flex-shrink:0}
+.back-btn{width:34px;height:34px;background:#1e3a5f;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;flex-shrink:0;border:none;color:#a0c4ff;transition:background 0.15s}
+.back-btn:hover{background:#2d5a8e}
+.top-bar-title{font-size:15px;font-weight:700;color:#d4e9ff;flex:1}
+.top-bar-right{font-size:12px;color:#4a7099}
+.nav-bar{background:#0d1f3c;border-top:1px solid #1e3a5f;padding:8px 0 12px;display:flex;justify-content:space-around;flex-shrink:0}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 10px;border-radius:12px;transition:background 0.2s}
+.nav-item:hover{background:#1e3a5f}
+.nav-item .nav-icon{font-size:18px;color:#4a7099}
+.nav-item .nav-label{font-size:9px;color:#4a7099;font-weight:600}
+.nav-item.active .nav-icon,.nav-item.active .nav-label{color:#4ade80}
+.content{flex:1;overflow-y:auto;padding:0 0 8px;scrollbar-width:none}
+.content::-webkit-scrollbar{display:none}
+
+/* Home */
+.home-hero{background:linear-gradient(135deg,#0d2847 0%,#0a3d62 50%,#1a5276 100%);padding:24px 20px 20px;position:relative;overflow:hidden}
+.home-hero::before{content:'';position:absolute;right:-20px;top:-20px;width:160px;height:160px;background:radial-gradient(circle,rgba(74,222,128,0.15) 0%,transparent 70%);border-radius:50%}
+.hero-greeting{font-size:13px;color:#7eb8e8;font-weight:600;margin-bottom:4px}
+.hero-title{font-family:'Baloo 2',cursive;font-size:24px;color:#e8f4ff;font-weight:800;line-height:1.1;margin-bottom:16px}
+.hero-title span{color:#4ade80}
+.battery-banner{background:rgba(255,255,255,0.07);border:1px solid rgba(74,222,128,0.3);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.battery-icon-wrap{width:44px;height:44px;background:rgba(74,222,128,0.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.battery-pct{font-size:22px;font-weight:800;color:#4ade80;line-height:1}
+.battery-label{font-size:11px;color:#7eb8e8;margin-top:2px}
+.battery-bar{width:60px;height:8px;background:rgba(255,255,255,0.1);border-radius:4px;overflow:hidden}
+.battery-fill{height:100%;background:linear-gradient(90deg,#4ade80,#22d3ee);border-radius:4px}
+.voice-btn{margin:16px 20px;background:linear-gradient(135deg,#1e3a5f,#0d2847);border:1px solid #2d5a8e;border-radius:20px;padding:16px 20px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:transform 0.15s,border-color 0.2s}
+.voice-btn:hover{transform:scale(0.98);border-color:#4ade80}
+.mic-ring{width:48px;height:48px;background:rgba(74,222,128,0.2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;border:1.5px solid rgba(74,222,128,0.4);animation:pulse 2s infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(74,222,128,0.4)}50%{box-shadow:0 0 0 8px rgba(74,222,128,0)}}
+.voice-text{color:#a0c4ff;font-size:14px;font-weight:600}
+.voice-sub{font-size:11px;color:#4a7099;margin-top:2px}
+.voice-indicator{display:flex;gap:3px;align-items:flex-end;height:20px;flex-shrink:0}
+.voice-indicator span{width:3px;background:#4ade80;border-radius:2px;animation:wave 1s ease-in-out infinite}
+.voice-indicator span:nth-child(1){height:8px;animation-delay:0s}
+.voice-indicator span:nth-child(2){height:16px;animation-delay:.15s}
+.voice-indicator span:nth-child(3){height:12px;animation-delay:.3s}
+.voice-indicator span:nth-child(4){height:6px;animation-delay:.45s}
+@keyframes wave{0%,100%{opacity:0.4;transform:scaleY(0.6)}50%{opacity:1;transform:scaleY(1)}}
+.section-title{padding:12px 20px 8px;font-size:12px;font-weight:700;color:#4a7099;text-transform:uppercase;letter-spacing:.8px}
+.quick-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 20px 8px}
+.qbtn{background:#0d1f3c;border:1px solid #1e3a5f;border-radius:16px;padding:14px;cursor:pointer;transition:all 0.2s}
+.qbtn:hover{border-color:#4ade80;background:#132a4a}
+.qbtn-icon{font-size:22px;margin-bottom:6px}
+.qbtn-title{font-size:13px;font-weight:700;color:#d4e9ff}
+.qbtn-sub{font-size:11px;color:#4a7099;margin-top:2px}
+.trip-card-mini{background:#0d1f3c;border:1px solid #1e3a5f;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:border-color 0.2s;margin-bottom:8px}
+.trip-card-mini:hover{border-color:#4ade80}
+.trip-dot{width:32px;height:32px;background:rgba(74,222,128,0.15);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.trip-name{font-size:13px;font-weight:700;color:#d4e9ff}
+.trip-meta{font-size:11px;color:#4a7099;margin-top:2px}
+
+/* Trip */
+.trip-hero{background:linear-gradient(135deg,#0d2847,#0a3d62);padding:16px 20px}
+.trip-route{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.route-city{font-family:'Baloo 2',cursive;font-size:18px;font-weight:800;color:#e8f4ff}
+.route-arrow{color:#4ade80;font-size:20px}
+.trip-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat-box{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 8px;text-align:center}
+.stat-val{font-size:18px;font-weight:800;color:#4ade80;line-height:1}
+.stat-label{font-size:10px;color:#7eb8e8;margin-top:3px}
+.map-container{margin:12px 20px;border-radius:16px;overflow:hidden;height:180px;position:relative;background:#0a2744;border:1px solid #1e3a5f}
+.ar-badge{position:absolute;top:12px;right:12px;background:rgba(74,222,128,0.15);border:1px solid rgba(74,222,128,0.4);border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;color:#4ade80}
+.charger-card{background:#0d1f3c;border:1px solid #1e3a5f;border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer;transition:all 0.2s}
+.charger-card:hover{border-color:#4ade80;transform:translateY(-1px)}
+.charger-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.charger-name{font-size:14px;font-weight:700;color:#d4e9ff}
+.charger-dist{font-size:11px;color:#4a7099;margin-top:2px}
+.status-badge{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap}
+.badge-green{background:rgba(74,222,128,0.15);color:#4ade80;border:1px solid rgba(74,222,128,0.3)}
+.badge-yellow{background:rgba(250,204,21,0.15);color:#facc15;border:1px solid rgba(250,204,21,0.3)}
+.charger-progress{height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;margin-bottom:6px}
+.progress-fill{height:100%;border-radius:3px}
+.charger-meta{display:flex;justify-content:space-between}
+.charger-meta span{font-size:11px;color:#4a7099}
+.charger-meta strong{color:#a0c4ff}
+.book-btn{width:100%;padding:12px;border-radius:12px;border:none;font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;cursor:pointer;margin-top:8px;transition:all 0.2s}
+.book-btn-green{background:linear-gradient(135deg,#16a34a,#4ade80);color:#0a2010}
+.book-btn-green:hover{transform:scale(0.98)}
+.book-btn-outline{background:transparent;border:1px solid #2d5a8e;color:#7eb8e8}
+.book-btn-outline:hover{border-color:#facc15;color:#facc15}
+
+/* Charger */
+.charger-full-card{background:#0d1f3c;border-radius:18px;margin:0 20px 14px;border:1px solid #1e3a5f;overflow:hidden}
+.charger-full-header{padding:16px;display:flex;align-items:center;gap:12px}
+.charger-logo{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0}
+.logo-tata{background:#0d4f8c;color:#4fc3f7}
+.logo-bolt{background:#1a4d1a;color:#4ade80}
+.charger-full-name{font-size:15px;font-weight:700;color:#d4e9ff}
+.charger-full-loc{font-size:11px;color:#4a7099;margin-top:2px}
+.charger-body{padding:0 16px 16px}
+.slots-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.slot{background:rgba(255,255,255,0.04);border-radius:10px;padding:10px;text-align:center;border:1px solid transparent}
+.slot.avail{border-color:rgba(74,222,128,0.3)}
+.slot.busy{border-color:rgba(250,204,21,0.2)}
+.slot-num{font-size:11px;color:#4a7099;margin-bottom:4px}
+.slot-status{font-size:13px;font-weight:700}
+.slot-status.avail{color:#4ade80}
+.slot-status.busy{color:#facc15}
+.slot-time{font-size:10px;color:#4a7099;margin-top:2px}
+
+/* Aero */
+.ar-preview{margin:12px 20px;background:#0d1f3c;border-radius:18px;border:1px solid #1e3a5f;overflow:hidden;height:180px;position:relative}
+.ar-tag{position:absolute;background:rgba(74,222,128,0.9);color:#0a2010;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;animation:tagBounce 1.5s ease-in-out infinite alternate}
+@keyframes tagBounce{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+.kit-item{background:#0d1f3c;border:1px solid #1e3a5f;border-radius:14px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px}
+.kit-icon{width:36px;height:36px;background:rgba(74,222,128,0.12);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.kit-name{font-size:13px;font-weight:700;color:#d4e9ff}
+.kit-range{font-size:11px;color:#4ade80;margin-top:2px;font-weight:600}
+.kit-price{font-size:14px;font-weight:800;color:#facc15}
+.book-aero-btn{margin:0 20px 16px;padding:14px;background:linear-gradient(135deg,#1a6633,#4ade80);border:none;border-radius:16px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#0a2010;cursor:pointer;width:calc(100% - 40px);transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.book-aero-btn:hover{transform:scale(0.98)}
+
+/* Profile */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 20px 4px}
+.stat-card{background:#0d1f3c;border:1px solid #1e3a5f;border-radius:14px;padding:14px}
+.stat-card-val{font-size:22px;font-weight:800;color:#4ade80}
+.stat-card-val.yellow{color:#facc15}
+.stat-card-val.blue{color:#60a5fa}
+.stat-card-label{font-size:11px;color:#4a7099;margin-top:2px;font-weight:600}
+.menu-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #1e3a5f;cursor:pointer}
+.menu-item:last-child{border-bottom:none}
+.menu-icon{width:32px;height:32px;background:#1e3a5f;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.menu-text{flex:1;font-size:13px;font-weight:600;color:#d4e9ff}
+.menu-arrow{color:#4a7099;font-size:16px}
+
+/* Balloons */
+.balloon-overlay{position:absolute;inset:0;pointer-events:none;z-index:100;overflow:hidden;display:none}
+.balloon-overlay.show{display:block}
+.balloon{position:absolute;bottom:-60px;font-size:28px;animation:floatUp 3s ease-out forwards}
+@keyframes floatUp{0%{bottom:-60px;opacity:1}100%{bottom:110%;opacity:0}}
+.confetti{position:absolute;width:8px;height:8px;border-radius:2px;animation:confettiFall 2.5s ease-out forwards}
+@keyframes confettiFall{0%{top:30%;opacity:1}100%{top:100%;opacity:0;transform:rotate(720deg) translateX(40px)}}
+.booking-toast{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#0d2847;border:1.5px solid #4ade80;border-radius:20px;padding:20px 28px;text-align:center;z-index:101;display:none;animation:popIn .3s ease-out;box-shadow:0 0 40px rgba(74,222,128,0.3)}
+.booking-toast.show{display:block}
+@keyframes popIn{from{transform:translate(-50%,-50%) scale(0.7);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.toast-emoji{font-size:40px;display:block;margin-bottom:8px}
+.toast-title{font-family:'Baloo 2',cursive;font-size:20px;font-weight:800;color:#4ade80}
+.toast-sub{font-size:13px;color:#a0c4ff;margin-top:4px}
+
+/* --- Developer Mode for Laptop --- */
+.dev-btn{position:fixed;bottom:30px;right:30px;background:linear-gradient(135deg,#16a34a,#4ade80);color:#0a2010;border:none;padding:14px 24px;border-radius:30px;font-family:'Nunito',sans-serif;font-size:16px;font-weight:800;cursor:pointer;z-index:9999;box-shadow:0 8px 30px rgba(74,222,128,0.4);transition:all 0.2s;display:flex;align-items:center;gap:10px}
+.dev-btn:hover{transform:translateY(-2px) scale(1.05);box-shadow:0 12px 40px rgba(74,222,128,0.6)}
+body.dev-mode{padding:40px;align-items:flex-start}
+body.dev-mode .phone{width:100%;max-width:2000px;background:transparent;border:none;box-shadow:none;display:flex;flex-wrap:wrap;justify-content:center;gap:40px;overflow:visible}
+body.dev-mode .screen{display:flex !important;width:380px;height:720px;background:#0A1628;border-radius:32px;border:2px solid #1e3a5f;box-shadow:0 20px 60px rgba(0,0,0,0.6);position:relative;flex-shrink:0}
+body.dev-mode .balloon-overlay,body.dev-mode .booking-toast{position:fixed;z-index:9999}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+
+  <div class="balloon-overlay" id="balloonOverlay"></div>
+  <div class="booking-toast" id="bookingToast">
+    <span class="toast-emoji">✅</span>
+    <div class="toast-title" id="toastTitle">Booking Confirmed!</div>
+    <div class="toast-sub" id="toastSub"></div>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen active" id="screen-home">
+    <div class="status-bar"><span>9:41</span><span>EV Smart Buddy</span><span>🔋 85%</span></div>
+    <div class="content">
+      <div class="home-hero">
+        <div class="hero-greeting">Hey Arjun 👋</div>
+        <div class="hero-title">Where to <span>today?</span></div>
+        <div class="battery-banner">
+          <div class="battery-icon-wrap">⚡</div>
+          <div style="flex:1"><div class="battery-pct">85%</div><div class="battery-label">Battery Charged · ~245 km range</div></div>
+          <div><div class="battery-bar"><div class="battery-fill" style="width:85%"></div></div></div>
+        </div>
+      </div>
+      <div class="voice-btn" onclick="go('trip')">
+        <div class="mic-ring">🎤</div>
+        <div style="flex:1"><div class="voice-text">"Plan a Delhi Trip"</div><div class="voice-sub">Tap or speak a destination</div></div>
+        <div class="voice-indicator"><span></span><span></span><span></span><span></span></div>
+      </div>
+      <div class="section-title">⚡ Quick Actions</div>
+      <div class="quick-btns">
+        <div class="qbtn" onclick="go('trip')"><div class="qbtn-icon">🗺️</div><div class="qbtn-title">Trip Planner</div><div class="qbtn-sub">Dehradun → Delhi</div></div>
+        <div class="qbtn" onclick="go('charger')"><div class="qbtn-icon">🔌</div><div class="qbtn-title">Find Charger</div><div class="qbtn-sub">3 nearby available</div></div>
+        <div class="qbtn" onclick="go('aero')"><div class="qbtn-icon">🛡️</div><div class="qbtn-title">Aero Kit</div><div class="qbtn-sub">+12 km range</div></div>
+        <div class="qbtn" onclick="go('profile')"><div class="qbtn-icon">📊</div><div class="qbtn-title">My Stats</div><div class="qbtn-sub">₹1200 saved</div></div>
+      </div>
+      <div class="section-title">🕐 Recent Trips</div>
+      <div style="padding:0 20px 12px">
+        <div class="trip-card-mini" onclick="go('trip')"><div class="trip-dot">🚗</div><div style="flex:1"><div class="trip-name">Dehradun → Delhi</div><div class="trip-meta">250 km · Yesterday · 2 stops</div></div><span style="color:#4a7099;font-size:16px">›</span></div>
+        <div class="trip-card-mini"><div class="trip-dot">🏔️</div><div style="flex:1"><div class="trip-name">Haridwar → Rishikesh</div><div class="trip-meta">24 km · 3 days ago</div></div><span style="color:#4a7099;font-size:16px">›</span></div>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item active" onclick="go('home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+      <div class="nav-item" onclick="go('trip')"><div class="nav-icon">🗺️</div><div class="nav-label">Trip</div></div>
+      <div class="nav-item" onclick="go('charger')"><div class="nav-icon">⚡</div><div class="nav-label">Charger</div></div>
+      <div class="nav-item" onclick="go('aero')"><div class="nav-icon">🛡️</div><div class="nav-label">Aero</div></div>
+      <div class="nav-item" onclick="go('profile')"><div class="nav-icon">👤</div><div class="nav-label">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- TRIP -->
+  <div class="screen" id="screen-trip">
+    <div class="status-bar"><span>9:41</span><span>Trip Planner</span><span>🔋 85%</span></div>
+    <div class="top-bar">
+      <button class="back-btn" onclick="goBack()">‹</button>
+      <div class="top-bar-title">Dehradun → Delhi</div>
+      <div class="top-bar-right">250 km</div>
+    </div>
+    <div class="content">
+      <div class="trip-hero">
+        <div class="trip-route"><div class="route-city">Dehradun</div><div class="route-arrow">→</div><div class="route-city">Delhi</div></div>
+        <div class="trip-stats">
+          <div class="stat-box"><div class="stat-val">250</div><div class="stat-label">km total</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:#facc15">25%</div><div class="stat-label">battery left</div></div>
+          <div class="stat-box"><div class="stat-val">2</div><div class="stat-label">chargers</div></div>
+        </div>
+      </div>
+      <div class="map-container">
+        <svg width="340" height="180" viewBox="0 0 340 180" xmlns="http://www.w3.org/2000/svg">
+          <rect width="340" height="180" fill="#0a2744"/>
+          <line x1="0" y1="60" x2="340" y2="60" stroke="#152d4a" stroke-width="0.5"/>
+          <line x1="0" y1="120" x2="340" y2="120" stroke="#152d4a" stroke-width="0.5"/>
+          <line x1="80" y1="0" x2="80" y2="180" stroke="#152d4a" stroke-width="0.5"/>
+          <line x1="160" y1="0" x2="160" y2="180" stroke="#152d4a" stroke-width="0.5"/>
+          <line x1="240" y1="0" x2="240" y2="180" stroke="#152d4a" stroke-width="0.5"/>
+          <path d="M20,90 Q80,75 160,88 Q240,100 320,88" stroke="#2d5a8e" stroke-width="5" fill="none"/>
+          <defs><linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient></defs>
+          <path d="M20,90 Q80,75 160,88 Q240,100 320,88" stroke="url(#rg)" stroke-width="3" fill="none"/>
+          <text x="22" y="78" fill="#7eb8e8" font-size="9" font-weight="bold" font-family="sans-serif">DDN</text>
+          <text x="304" y="78" fill="#7eb8e8" font-size="9" font-weight="bold" font-family="sans-serif">DEL</text>
+          <circle cx="28" cy="90" r="6" fill="#4ade80"/><circle cx="28" cy="90" r="3" fill="#0a2744"/>
+          <circle cx="316" cy="88" r="6" fill="#22d3ee"/><circle cx="316" cy="88" r="3" fill="#0a2744"/>
+          <circle cx="120" cy="82" r="11" fill="#4ade80" opacity="0.9"/>
+          <text x="115" y="87" fill="#0a2010" font-size="12" font-weight="bold" font-family="sans-serif">⚡</text>
+          <text x="108" y="100" fill="#4ade80" font-size="8" font-weight="bold" font-family="sans-serif">Tata</text>
+          <circle cx="220" cy="93" r="11" fill="#facc15" opacity="0.9"/>
+          <text x="215" y="98" fill="#422" font-size="12" font-weight="bold" font-family="sans-serif">⚡</text>
+          <text x="207" y="112" fill="#facc15" font-size="8" font-weight="bold" font-family="sans-serif">Jio-bp</text>
+          <rect x="148" y="128" width="44" height="14" rx="4" fill="#1e3a5f"/>
+          <text x="152" y="138" fill="#7eb8e8" font-size="9" font-weight="bold" font-family="sans-serif">NH-58</text>
+        </svg>
+        <div class="ar-badge">🗺️ Live Map</div>
+      </div>
+      <div class="section-title">📍 Charging Stops</div>
+      <div style="padding:0 20px">
+        <div class="charger-card" onclick="go('charger')">
+          <div class="charger-top"><div><div class="charger-name">Tata Power · Meerut</div><div class="charger-dist">📍 NH-58 · 118 km away · Stop 1</div></div><div class="status-badge badge-green">✓ Available</div></div>
+          <div class="charger-progress"><div class="progress-fill" style="width:90%;background:linear-gradient(90deg,#4ade80,#22d3ee)"></div></div>
+          <div class="charger-meta"><span>90% slots <strong>free</strong></span><span>⚡ 50kW DC</span><span>~35 min</span></div>
+        </div>
+        <div class="charger-card" onclick="go('charger')">
+          <div class="charger-top"><div><div class="charger-name">Jio-bp Pulse · Ghaziabad</div><div class="charger-dist">📍 NH-58 · 210 km away · Stop 2</div></div><div class="status-badge badge-yellow">⏳ Busy</div></div>
+          <div class="charger-progress"><div class="progress-fill" style="width:70%;background:linear-gradient(90deg,#facc15,#f97316)"></div></div>
+          <div class="charger-meta"><span>70% slots <strong>free</strong></span><span>⚡ 30kW AC</span><span>~25 min</span></div>
+        </div>
+        <button class="book-btn book-btn-green" style="margin-bottom:16px" onclick="go('charger')">🔌 Book a Charger</button>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="go('home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+      <div class="nav-item active"><div class="nav-icon">🗺️</div><div class="nav-label">Trip</div></div>
+      <div class="nav-item" onclick="go('charger')"><div class="nav-icon">⚡</div><div class="nav-label">Charger</div></div>
+      <div class="nav-item" onclick="go('aero')"><div class="nav-icon">🛡️</div><div class="nav-label">Aero</div></div>
+      <div class="nav-item" onclick="go('profile')"><div class="nav-icon">👤</div><div class="nav-label">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- CHARGER STATUS -->
+  <div class="screen" id="screen-charger">
+    <div class="status-bar"><span>9:41</span><span>Charger Status</span><span>🔋 85%</span></div>
+    <div class="top-bar">
+      <button class="back-btn" onclick="goBack()">‹</button>
+      <div class="top-bar-title">Charging Stations</div>
+      <div class="top-bar-right">NH-58</div>
+    </div>
+    <div class="content">
+      <div style="padding:12px 20px 4px"><div style="font-size:12px;color:#4a7099">2 stations found on your route</div></div>
+      <div class="charger-full-card">
+        <div class="charger-full-header">
+          <div class="charger-logo logo-tata">TATA</div>
+          <div style="flex:1"><div class="charger-full-name">Tata Power EV Hub</div><div class="charger-full-loc">📍 NH-58, Meerut Bypass</div></div>
+          <div class="status-badge badge-green">90% free</div>
+        </div>
+        <div class="charger-body">
+          <div class="charger-progress" style="height:8px"><div class="progress-fill" style="width:90%;background:linear-gradient(90deg,#4ade80,#22d3ee)"></div></div>
+          <div style="font-size:11px;color:#4a7099;text-align:right;margin-top:4px;margin-bottom:10px">9 / 10 slots available</div>
+          <div class="slots-grid">
+            <div class="slot avail"><div class="slot-num">Slot 1</div><div class="slot-status avail">✓ Free</div><div class="slot-time">50kW DC</div></div>
+            <div class="slot avail"><div class="slot-num">Slot 2</div><div class="slot-status avail">✓ Free</div><div class="slot-time">50kW DC</div></div>
+            <div class="slot avail"><div class="slot-num">Slot 3</div><div class="slot-status avail">✓ Free</div><div class="slot-time">22kW AC</div></div>
+            <div class="slot busy"><div class="slot-num">Slot 4</div><div class="slot-status busy">⏳ ~8 min</div><div class="slot-time">22kW AC</div></div>
+          </div>
+          <button class="book-btn book-btn-green" onclick="showBooking('tata')">📅 Book Tata Slot</button>
+        </div>
+      </div>
+      <div class="charger-full-card">
+        <div class="charger-full-header">
+          <div class="charger-logo logo-bolt">BP</div>
+          <div style="flex:1"><div class="charger-full-name">Jio-bp Pulse Station</div><div class="charger-full-loc">📍 NH-58, Ghaziabad</div></div>
+          <div class="status-badge badge-yellow">70% free</div>
+        </div>
+        <div class="charger-body">
+          <div class="charger-progress" style="height:8px"><div class="progress-fill" style="width:70%;background:linear-gradient(90deg,#facc15,#f97316)"></div></div>
+          <div style="font-size:11px;color:#4a7099;text-align:right;margin-top:4px;margin-bottom:10px">7 / 10 slots available</div>
+          <div class="slots-grid">
+            <div class="slot avail"><div class="slot-num">Slot A</div><div class="slot-status avail">✓ Free</div><div class="slot-time">30kW DC</div></div>
+            <div class="slot busy"><div class="slot-num">Slot B</div><div class="slot-status busy">⏳ ~15 min</div><div class="slot-time">30kW DC</div></div>
+            <div class="slot busy"><div class="slot-num">Slot C</div><div class="slot-status busy">⏳ ~22 min</div><div class="slot-time">7kW AC</div></div>
+            <div class="slot avail"><div class="slot-num">Slot D</div><div class="slot-status avail">✓ Free</div><div class="slot-time">7kW AC</div></div>
+          </div>
+          <button class="book-btn book-btn-outline" onclick="showBooking('bolt')">📅 Book Jio-bp Slot</button>
+        </div>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="go('home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+      <div class="nav-item" onclick="go('trip')"><div class="nav-icon">🗺️</div><div class="nav-label">Trip</div></div>
+      <div class="nav-item active"><div class="nav-icon">⚡</div><div class="nav-label">Charger</div></div>
+      <div class="nav-item" onclick="go('aero')"><div class="nav-icon">🛡️</div><div class="nav-label">Aero</div></div>
+      <div class="nav-item" onclick="go('profile')"><div class="nav-icon">👤</div><div class="nav-label">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- AERO KIT -->
+  <div class="screen" id="screen-aero">
+    <div class="status-bar"><span>9:41</span><span>Aero Kit</span><span>🔋 85%</span></div>
+    <div class="top-bar">
+      <button class="back-btn" onclick="goBack()">‹</button>
+      <div class="top-bar-title">Aero Kit · +12 km Range</div>
+      <div class="top-bar-right">₹9,500</div>
+    </div>
+    <div class="content">
+      <div style="background:linear-gradient(135deg,#0d2847,#1a4d2e);padding:14px 20px">
+        <div style="font-size:11px;color:#4ade80;font-weight:700">Boost your range with aerodynamic upgrades · Installed by GoMechanic</div>
+      </div>
+      <div class="ar-preview">
+        <div class="ar-badge">✨ AR Preview</div>
+        <svg width="200" height="80" viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg" style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%)">
+          <rect x="20" y="35" width="160" height="32" rx="8" fill="#1e3a5f"/>
+          <path d="M45,35 Q55,15 100,12 Q145,10 160,35" fill="#1a4d6e"/>
+          <path d="M60,34 Q68,22 90,20 Q110,18 125,34" fill="#22d3ee" opacity="0.4"/>
+          <circle cx="55" cy="67" r="12" fill="#0a1628" stroke="#4ade80" stroke-width="2"/>
+          <circle cx="55" cy="67" r="5" fill="#1e3a5f"/>
+          <circle cx="145" cy="67" r="12" fill="#0a1628" stroke="#4ade80" stroke-width="2"/>
+          <circle cx="145" cy="67" r="5" fill="#1e3a5f"/>
+          <rect x="155" y="28" width="28" height="6" rx="3" fill="#4ade80" opacity="0.9"/>
+          <rect x="160" y="22" width="18" height="8" rx="3" fill="#4ade80" opacity="0.7"/>
+          <rect x="14" y="55" width="18" height="4" rx="2" fill="#facc15" opacity="0.9"/>
+          <rect x="38" y="64" width="90" height="4" rx="2" fill="#22d3ee" opacity="0.7"/>
+        </svg>
+        <div class="ar-tag" style="top:18px;left:16px">← Front Splitter</div>
+        <div class="ar-tag" style="top:18px;right:12px">Spoiler →</div>
+        <div class="ar-tag" style="bottom:26px;left:50%;transform:translateX(-50%)">Side Skirts</div>
+      </div>
+      <div class="section-title">🛠️ Kit Components</div>
+      <div style="padding:0 20px">
+        <div class="kit-item"><div class="kit-icon">🚗</div><div style="flex:1"><div class="kit-name">Rear Spoiler</div><div class="kit-range">+5 km range</div></div><div class="kit-price">₹3,500</div></div>
+        <div class="kit-item"><div class="kit-icon">⚡</div><div style="flex:1"><div class="kit-name">Front Splitter</div><div class="kit-range">+4 km range</div></div><div class="kit-price">₹2,800</div></div>
+        <div class="kit-item"><div class="kit-icon">🏎️</div><div style="flex:1"><div class="kit-name">Side Skirts (pair)</div><div class="kit-range">+3 km range</div></div><div class="kit-price">₹3,200</div></div>
+      </div>
+      <div style="background:#0d1f3c;border:1px solid rgba(74,222,128,0.3);border-radius:14px;margin:8px 20px 12px;padding:14px;display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-size:12px;color:#7eb8e8;font-weight:600">Full Kit</div><div style="font-size:22px;font-weight:800;color:#facc15">₹9,500</div><div style="font-size:11px;color:#4ade80;font-weight:700">+12 km extra range</div></div>
+        <div style="text-align:right"><div style="font-size:11px;color:#4a7099">Installation</div><div style="font-size:14px;font-weight:700;color:#a0c4ff">GoMechanic</div><div style="font-size:11px;color:#4a7099">2–3 hours</div></div>
+      </div>
+      <button class="book-aero-btn" onclick="showBooking('aero')">🔧 Book via GoMechanic <span style="font-size:11px;color:rgba(10,32,16,0.6)">· ₹9,500 kit</span></button>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="go('home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+      <div class="nav-item" onclick="go('trip')"><div class="nav-icon">🗺️</div><div class="nav-label">Trip</div></div>
+      <div class="nav-item" onclick="go('charger')"><div class="nav-icon">⚡</div><div class="nav-label">Charger</div></div>
+      <div class="nav-item active"><div class="nav-icon">🛡️</div><div class="nav-label">Aero</div></div>
+      <div class="nav-item" onclick="go('profile')"><div class="nav-icon">👤</div><div class="nav-label">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="screen" id="screen-profile">
+    <div class="status-bar"><span>9:41</span><span>My Profile</span><span>🔋 85%</span></div>
+    <div class="top-bar">
+      <button class="back-btn" onclick="goBack()">‹</button>
+      <div class="top-bar-title">My Profile</div>
+      <div class="top-bar-right">⭐ Champion</div>
+    </div>
+    <div class="content">
+      <div style="background:linear-gradient(135deg,#0d2847,#0a3d62);padding:20px 20px 16px;text-align:center">
+        <div style="width:72px;height:72px;background:rgba(74,222,128,0.15);border-radius:50%;border:2px solid rgba(74,222,128,0.4);margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:32px">👤</div>
+        <div style="font-family:'Baloo 2',cursive;font-size:20px;font-weight:800;color:#e8f4ff">Arjun Sharma</div>
+        <div style="font-size:12px;color:#4a7099;margin-top:2px">Tata Nexon EV Max · DL 4C AB 1234</div>
+        <div style="display:inline-block;background:rgba(74,222,128,0.15);border:1px solid rgba(74,222,128,0.3);color:#4ade80;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;margin-top:8px">⭐ EV Champion</div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-card-val">85%</div><div class="stat-card-label">🔋 Battery Health</div></div>
+        <div class="stat-card"><div class="stat-card-val yellow">₹1,200</div><div class="stat-card-label">💰 Saved this month</div></div>
+        <div class="stat-card"><div class="stat-card-val blue">1,840</div><div class="stat-card-label">📍 km this month</div></div>
+        <div class="stat-card"><div class="stat-card-val">47</div><div class="stat-card-label">⚡ Charging sessions</div></div>
+      </div>
+      <div style="background:#0d1f3c;border:1px solid #1e3a5f;border-radius:14px;margin:8px 20px;padding:16px">
+        <div style="font-size:12px;font-weight:700;color:#7eb8e8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">🔋 Battery Health</div>
+        <div style="font-size:20px;font-weight:800;color:#4ade80;margin-bottom:2px">85%</div>
+        <div style="height:10px;background:rgba(255,255,255,0.06);border-radius:5px;overflow:hidden;margin-bottom:6px"><div style="height:100%;width:85%;background:linear-gradient(90deg,#4ade80,#22d3ee);border-radius:5px"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#4a7099"><span>Last month: 86%</span><span>Normal condition ✓</span></div>
+      </div>
+      <div style="background:linear-gradient(135deg,rgba(22,163,74,0.15),rgba(16,185,129,0.1));border:1px solid rgba(74,222,128,0.25);border-radius:14px;margin:8px 20px;padding:16px;display:flex;align-items:center;gap:12px">
+        <div style="font-size:28px">🌱</div>
+        <div>
+          <div style="font-size:22px;font-weight:800;color:#4ade80">₹1,200 saved</div>
+          <div style="font-size:12px;color:#7eb8e8;font-weight:600">vs petrol this month</div>
+          <div style="font-size:11px;color:#4ade80;margin-top:2px">42 kg CO₂ reduced ♻️</div>
+        </div>
+      </div>
+      <div style="padding:8px 20px 12px">
+        <div class="menu-item"><div class="menu-icon">📋</div><div class="menu-text">Trip History</div><div class="menu-arrow">›</div></div>
+        <div class="menu-item"><div class="menu-icon">⚡</div><div class="menu-text">Charging History</div><div class="menu-arrow">›</div></div>
+        <div class="menu-item"><div class="menu-icon">🔔</div><div class="menu-text">Notifications</div><div class="menu-arrow">›</div></div>
+        <div class="menu-item"><div class="menu-icon">⚙️</div><div class="menu-text">Settings</div><div class="menu-arrow">›</div></div>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="go('home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+      <div class="nav-item" onclick="go('trip')"><div class="nav-icon">🗺️</div><div class="nav-label">Trip</div></div>
+      <div class="nav-item" onclick="go('charger')"><div class="nav-icon">⚡</div><div class="nav-label">Charger</div></div>
+      <div class="nav-item" onclick="go('aero')"><div class="nav-icon">🛡️</div><div class="nav-label">Aero</div></div>
+      <div class="nav-item active"><div class="nav-icon">👤</div><div class="nav-label">Profile</div></div>
+    </div>
+  </div>
+
+</div>
+
+<button class="dev-btn" onclick="toggleDevMode()">
+  <span style="font-size:20px">💻</span> Open Developer Mode
+</button>
+
+<script>
+var navHistory = [];
+var current = 'home';
+
+function toggleDevMode() {
+  document.body.classList.toggle('dev-mode');
+  var btn = document.querySelector('.dev-btn');
+  if (document.body.classList.contains('dev-mode')) {
+    btn.innerHTML = '<span style="font-size:20px">📱</span> View as Single Device';
+  } else {
+    btn.innerHTML = '<span style="font-size:20px">💻</span> Open Developer Mode';
+  }
+}
+
+function go(name) {
+  if (name === current) return;
+  navHistory.push(current);
+  if (!document.body.classList.contains('dev-mode')) {
+    document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  }
+  document.getElementById('screen-' + name).classList.add('active');
+  var c = document.getElementById('screen-' + name).querySelector('.content');
+  if (c) c.scrollTop = 0;
+  current = name;
+}
+
+function goBack() {
+  if (navHistory.length > 0) {
+    var prev = navHistory.pop();
+    if (!document.body.classList.contains('dev-mode')) {
+      document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+    }
+    document.getElementById('screen-' + prev).classList.add('active');
+    var c = document.getElementById('screen-' + prev).querySelector('.content');
+    if (c) c.scrollTop = 0;
+    current = prev;
+  }
+}
+
+function showBooking(type) {
+  var overlay = document.getElementById('balloonOverlay');
+  var toast = document.getElementById('bookingToast');
+  var title = document.getElementById('toastTitle');
+  var sub = document.getElementById('toastSub');
+  if (type === 'aero') {
+    title.textContent = 'Appointment Booked!';
+    sub.innerHTML = 'GoMechanic · Aero Kit Install<br>Tomorrow 10:00 AM · Dehradun';
+  } else if (type === 'bolt') {
+    title.textContent = 'Slot Reserved!';
+    sub.innerHTML = 'Jio-bp Pulse · Slot A<br>NH-58, Ghaziabad · 16:45';
+  } else {
+    title.textContent = 'Booking Confirmed!';
+    sub.innerHTML = 'Tata Power · Slot 2<br>NH-58, Meerut · 14:30';
+  }
+  overlay.classList.add('show');
+  toast.classList.add('show');
+  overlay.innerHTML = '';
+  var balls = ['🎈','🎉','🎊','🎈','🎉','🎈','🎊'];
+  var cols = ['#ff6b6b','#4ade80','#facc15','#60a5fa','#f97316','#a78bfa','#22d3ee'];
+  balls.forEach(function(b, i) {
+    var el = document.createElement('div');
+    el.className = 'balloon';
+    el.textContent = b;
+    el.style.left = (8 + i * 13) + '%';
+    el.style.animationDelay = (i * 0.25) + 's';
+    el.style.fontSize = (22 + Math.random()*10) + 'px';
+    overlay.appendChild(el);
+  });
+  for (var i = 0; i < 16; i++) {
+    var c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = (5 + Math.random()*90) + '%';
+    c.style.background = cols[i % cols.length];
+    c.style.animationDelay = (Math.random()*0.8) + 's';
+    c.style.animationDuration = (1.5 + Math.random()) + 's';
+    overlay.appendChild(c);
+  }
+  setTimeout(function() {
+    overlay.classList.remove('show');
+    toast.classList.remove('show');
+    overlay.innerHTML = '';
+  }, 3000);
+}
+</script>
+</body>
+</html>
